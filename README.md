@@ -22,6 +22,23 @@ plugins/chacc_outbound/
 ```
 > Dependencies will be taken care by `chacc-api`
 
+### Module dependencies
+
+Declared in `module_meta.json`:
+
+```json
+"module_dependencies": {
+  "required": [],
+  "optional": ["chacc_authentication"]
+}
+```
+
+- **`chacc_authentication` (optional):** when it is installed, the REST
+  endpoints require a Bearer token, checked through its `get_current_user`
+  service. Without it the module still loads and the endpoints are not
+  authenticated. This is by design: chacc-api logs a warning at startup that the
+  optional module is missing.
+
 ## Settings
 
 Settings are shared across the whole app via environment variables. Pick the adapter that matches your environment.

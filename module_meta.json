@@ -8,6 +8,12 @@
   "test_entry_point": "chacc_outbound_src.tests.test_module:run_module_tests",
   "base_path_prefix": "/outbound",
   "dependencies_file": "requirements.txt",
+  "module_dependencies": {
+    "required": [],
+    "optional": [
+      "chacc_authentication"
+    ]
+  },
   "required_chacc_version": ">=1.0.0",
   "license": "MIT",
   "tags": [
