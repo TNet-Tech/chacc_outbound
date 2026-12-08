@@ -984,3 +984,19 @@ def run_module_tests():
         "message": "Tests failed",
         "details": result.stdout + result.stderr,
     }
+
+
+def test_deliver_without_module_context_returns_quietly(caplog):
+    from ..adapter_service import OutboundAdapterRegistryService
+    from ..service import OutboundService
+
+    service = OutboundService(
+        config=get_outbound_config(None),
+        module_context=None,
+        adapter_registry_service=OutboundAdapterRegistryService(OutboundAdapterRegistry()),
+    )
+
+    asyncio.run(service._deliver_async("missing-uuid"))
+
+    assert "No module_context available" in caplog.text
+    assert "Outbound delivery failed" not in caplog.text
