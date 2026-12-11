@@ -1000,3 +1000,33 @@ def test_deliver_without_module_context_returns_quietly(caplog):
 
     assert "No module_context available" in caplog.text
     assert "Outbound delivery failed" not in caplog.text
+def test_tables_create_and_insert_on_sqlite():
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    async def run_test():
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        tables = [Outbound.__table__, OutboundModuleMapping.__table__]
+        async with engine.begin() as connection:
+            await connection.run_sync(
+                lambda sync_connection: Outbound.metadata.create_all(
+                    sync_connection, tables=tables
+                )
+            )
+        session_factory = async_sessionmaker(engine, expire_on_commit=False)
+        try:
+            async with session_factory() as session:
+                mapping = OutboundModuleMapping(module_name="menu")
+                session.add(mapping)
+                await session.commit()
+                assert mapping.id is not None
+
+            # module_name stays unique per module even though it is not the primary key
+            async with session_factory() as session:
+                session.add(OutboundModuleMapping(module_name="menu"))
+                with pytest.raises(IntegrityError):
+                    await session.commit()
+        finally:
+            await engine.dispose()
+
+    asyncio.run(run_test())

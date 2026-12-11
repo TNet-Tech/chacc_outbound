@@ -34,7 +34,7 @@ class Outbound(ChaCCBaseModel):
 class OutboundModuleMapping(ChaCCBaseModel):
     __tablename__ = "outbound_module_mappings"
 
-    module_name = Column(String(100), primary_key=True)
+    module_name = Column(String(100), unique=True, nullable=False)
 
     default_adapter_name = Column(String(50), nullable=False, default="console")
     default_channel = Column(String(20), nullable=False, default="email")
