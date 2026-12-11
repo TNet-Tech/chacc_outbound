@@ -986,6 +986,20 @@ def run_module_tests():
     }
 
 
+def test_deliver_without_module_context_returns_quietly(caplog):
+    from ..adapter_service import OutboundAdapterRegistryService
+    from ..service import OutboundService
+
+    service = OutboundService(
+        config=get_outbound_config(None),
+        module_context=None,
+        adapter_registry_service=OutboundAdapterRegistryService(OutboundAdapterRegistry()),
+    )
+
+    asyncio.run(service._deliver_async("missing-uuid"))
+
+    assert "No module_context available" in caplog.text
+    assert "Outbound delivery failed" not in caplog.text
 def test_tables_create_and_insert_on_sqlite():
     from sqlalchemy.exc import IntegrityError
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
