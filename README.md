@@ -714,6 +714,14 @@ Or:
 python plugins/chacc_outbound/chacc_outbound_src/run_tests.py
 ```
 
+The message search tests also run on PostgreSQL when `OUTBOUND_TEST_DATABASE_URL` is set. The database name
+must end in `_test`, because the outbound tables are dropped after each test:
+
+```bash
+OUTBOUND_TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/outbound_test' \
+  pytest plugins/chacc_outbound/chacc_outbound_src/tests/ -v
+```
+
 ## License
 
 MIT

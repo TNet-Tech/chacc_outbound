@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .context_factory import get_async_db, get_current_user, get_outbound_service
@@ -183,7 +183,7 @@ async def list_outbounds(
         like = f"%{search}%"
         stmt = stmt.where(
             or_(
-                Outbound.uuid.ilike(like),
+                cast(Outbound.uuid, String).ilike(like),  # PostgreSQL has no ILIKE for uuid
                 Outbound.module_name.ilike(like),
                 Outbound.recipient_contact.ilike(like),
                 Outbound.subject.ilike(like),
