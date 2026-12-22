@@ -34,8 +34,8 @@ Declared in `module_meta.json`:
 ```
 
 - **`chacc_authentication` (optional):** when it is installed, the REST
-  endpoints require a Bearer token, checked through its `get_current_user`
-  service. Without it the module still loads and the endpoints are not
+  endpoints require a Bearer token from a user who holds the `OUTBOUND_MANAGE`
+  privilege (see [Access](#access)). Without it the module still loads and the endpoints are not
   authenticated. This is by design: chacc-api logs a warning at startup that the
   optional module is missing.
 
@@ -91,7 +91,7 @@ If no mapping exists for a module, the module uses these built-in defaults:
 
 ### Managing module mappings
 
-Module mappings are managed through the REST API. Only admins or authorized users should call these endpoints. Other modules should not modify mappings programmatically.
+Module mappings are managed through the REST API. These endpoints need the `OUTBOUND_MANAGE` privilege (see [Access](#access)). Other modules should not modify mappings programmatically.
 
 **List all mappings**
 
@@ -255,6 +255,21 @@ async for db in get_async_db():
 ## REST API
 
 Base path: `/outbound`
+
+### Access
+
+With `chacc_authentication` installed, every endpoint except `/health` needs a user who holds the
+`OUTBOUND_MANAGE` privilege. Message bodies can contain private content such as invite links, so give it
+only to administrators. The module registers the privilege at startup; users with `ALL` already pass.
+
+| Caller | Response |
+|--------|----------|
+| Not signed in | `401` |
+| Signed in without `OUTBOUND_MANAGE` | `403` |
+
+Send the token with each request: `-H "Authorization: Bearer <token>"`. The examples below leave it out.
+
+Other modules are not affected: they send through `outbound_service`, not over HTTP.
 
 ### Send a message
 
