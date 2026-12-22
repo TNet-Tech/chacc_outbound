@@ -746,7 +746,7 @@ def test_send_route_uses_async_database_dependency_and_service():
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from ..context_factory import get_current_user, get_outbound_service
+    from ..context_factory import get_outbound_service, require_outbound_manage
     from ..routes import router
 
     service = MagicMock()
@@ -772,7 +772,7 @@ def test_send_route_uses_async_database_dependency_and_service():
 
     app = FastAPI()
     app.include_router(router, prefix="/outbound")
-    app.dependency_overrides[get_current_user] = override_user
+    app.dependency_overrides[require_outbound_manage] = override_user
     app.dependency_overrides[get_outbound_service] = lambda: service
 
     with TestClient(app) as client:
@@ -799,7 +799,11 @@ def _create_outbound_test_client(db, service):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from ..context_factory import get_async_db, get_current_user, get_outbound_service
+    from ..context_factory import (
+        get_async_db,
+        get_outbound_service,
+        require_outbound_manage,
+    )
     from ..routes import router
 
     async def override_db():
@@ -811,7 +815,7 @@ def _create_outbound_test_client(db, service):
     app = FastAPI()
     app.include_router(router, prefix="/outbound")
     app.dependency_overrides[get_async_db] = override_db
-    app.dependency_overrides[get_current_user] = override_user
+    app.dependency_overrides[require_outbound_manage] = override_user
     app.dependency_overrides[get_outbound_service] = lambda: service
     return TestClient(app)
 

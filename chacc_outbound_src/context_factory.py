@@ -12,6 +12,11 @@ _module_context = None
 
 security = HTTPBearer(auto_error=False)
 
+OUTBOUND_MANAGE = "OUTBOUND_MANAGE"
+OUTBOUND_PRIVILEGES = [
+    (OUTBOUND_MANAGE, "Read and send outbound messages, manage module mappings", "HIGH"),
+]
+
 
 def get_context(context=None):
     global _module_context
@@ -53,20 +58,34 @@ def get_outbound_service():
         return context.get_service("outbound_service")
     raise RuntimeError("Outbound service not initialized")
 
-async def get_current_user(
-        credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
+
+async def ensure_outbound_privileges(context) -> None:
+    """Register this module's privileges when the authentication module is installed."""
+    privilege_service = context.get_service("privilege_service")
+    if privilege_service is None:
+        return
+    try:
+        await privilege_service.ensure(OUTBOUND_PRIVILEGES)
+    except Exception as exc:
+        context.logger.warning(f"chacc_outbound: could not register privileges: {exc}")
+
+
+async def require_outbound_manage(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
 ):
+    """FastAPI dependency: the caller must hold ``OUTBOUND_MANAGE``.
+
+    Returns the user, or None when no authentication module is installed.
+    """
     context = get_module_context()
-
     if context is None:
-        return None
+        raise HTTPException(status_code=500, detail="Module not initialized")
 
-    get_current_user_func = context.get_service("get_current_user")
+    has_privileges = context.get_service("has_privileges")
+    if has_privileges:
+        return await has_privileges(credentials, [OUTBOUND_MANAGE])
 
-    if get_current_user_func:
-        current_user = await get_current_user_func(credentials)
-        if not current_user:
-            raise HTTPException(status_code=401, detail="User not authenticated")
-        return current_user
-    
+    # Authentication is installed but too old to check privileges: do not open the routes.
+    if context.get_service("get_current_user"):
+        raise HTTPException(status_code=500, detail="Privilege check unavailable")
     return None

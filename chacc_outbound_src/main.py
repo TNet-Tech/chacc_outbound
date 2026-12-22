@@ -3,7 +3,12 @@ from chacc_api import BackboneContext
 from typing import Optional
 
 from .routes import router as chacc_outbound_router
-from .context_factory import get_context, get_module_context, set_module_context
+from .context_factory import (
+    ensure_outbound_privileges,
+    get_context,
+    get_module_context,
+    set_module_context,
+)
 from .config import get_outbound_config
 from .adapters import OutboundAdapterRegistry, ConsoleOutboundAdapter, EmailOutboundAdapter, BaseOutboundAdapter, SendResult
 from .service import OutboundService
@@ -26,11 +31,13 @@ async def health_check():
     }
 
 
-def setup_plugin(context: Optional[BackboneContext] = None):
+async def setup_plugin(context: Optional[BackboneContext] = None):
     _module_context = get_context(context)
     set_module_context(_module_context)
 
     _module_context.logger.info("chacc_outbound: Setup initiated!")
+
+    await ensure_outbound_privileges(_module_context)
 
     config = get_outbound_config(_module_context)
 
