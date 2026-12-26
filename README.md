@@ -57,11 +57,11 @@ EMAIL_BACKEND=console
 |---------|-----------|---------|
 | `EMAIL_BACKEND` | Use `smtp` for real email | `smtp` |
 | `EMAIL_SMTP_HOST` | Your mail server address | `smtp.mailprovider.com` |
-| `EMAIL_SMTP_PORT` | Usually `465` (SSL) or `587` (STARTTLS) | `465` |
+| `EMAIL_SMTP_PORT` | Usually `465` (encrypted from the start) or `587` (STARTTLS) | `465` |
 | `EMAIL_SMTP_USERNAME` | Login for your mail server | `alerts@yourapp.com` |
 | `EMAIL_SMTP_PASSWORD` | Password or app-specific password | `hunter2` |
 | `EMAIL_SMTP_FROM` | The "from" address on outgoing emails | `noreply@yourapp.com` |
-| `EMAIL_SMTP_USE_TLS` | Set `true` if your server needs explicit TLS | `true` |
+| `EMAIL_SMTP_USE_TLS` | `true` for port `465`, `false` for port `587`. Default: `true` only for port `465` | `true` |
 
 ```bash
 EMAIL_BACKEND=smtp
@@ -72,6 +72,8 @@ EMAIL_SMTP_PASSWORD=your_password
 EMAIL_SMTP_FROM=noreply@yourapp.com
 EMAIL_SMTP_USE_TLS=true
 ```
+
+Both ports are encrypted. With a username and password, a server that offers no encryption is refused, so the password is never sent in plain text.
 
 ### Module settings
 

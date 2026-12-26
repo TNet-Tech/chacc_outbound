@@ -55,6 +55,18 @@ class EmailOutboundAdapter(BaseOutboundAdapter):
         email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         return bool(re.match(email_regex, contact))
 
+    def _client(self, timeout: int) -> aiosmtplib.SMTP:
+        use_tls = self.smtp_config.get("use_tls", False)
+        has_account = bool(self.smtp_config.get("username") and self.smtp_config.get("password"))
+        return aiosmtplib.SMTP(
+            hostname=self.smtp_config["host"],
+            port=self.smtp_config["port"],
+            timeout=timeout,
+            use_tls=use_tls,
+            # True refuses a server without STARTTLS, so the password is never sent unencrypted.
+            start_tls=True if has_account and not use_tls else None,
+        )
+
     async def _send_email(
         self,
         to: str,
@@ -76,16 +88,8 @@ class EmailOutboundAdapter(BaseOutboundAdapter):
             msg["From"] = self.smtp_config.get("from_email", "noreply@example.com")
             msg["To"] = to
 
-        smtp = aiosmtplib.SMTP(
-            hostname=self.smtp_config["host"],
-            port=self.smtp_config["port"],
-            timeout=10,
-            use_tls=self.smtp_config.get("use_tls", False),
-        )
-        async with smtp:
+        async with self._client(timeout=10) as smtp:
             if self.smtp_config.get("username") and self.smtp_config.get("password"):
-                if not self.smtp_config.get("use_tls", False):
-                    await smtp.starttls()
                 await smtp.login(
                     self.smtp_config["username"],
                     self.smtp_config["password"],
@@ -96,14 +100,7 @@ class EmailOutboundAdapter(BaseOutboundAdapter):
         if not self.smtp_config:
             return False
         try:
-            smtp = aiosmtplib.SMTP(
-                hostname=self.smtp_config["host"],
-                port=self.smtp_config["port"],
-                timeout=5,
-                use_tls=self.smtp_config.get("use_tls", False),
-            )
-            async with smtp:
-                await smtp.connect()
-            return True
+            async with self._client(timeout=5):
+                return True
         except Exception:
             return False
